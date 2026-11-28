@@ -1,0 +1,232 @@
+@import 'tailwindcss';
+@import './fonts.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f3f4f0;
+  --surface: #ffffff;
+  --surface-2: #eceee8;
+  --surface-3: #e2e5de;
+  --line: rgb(14 17 22 / 0.08);
+  --ink: #0e1116;
+  --ink-2: #545d68;
+  --ink-3: #8a929c;
+  --accent: #168a60;
+  --accent-strong: #0f7a53;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcf2e7;
+  --income: #12875a;
+  --expense: #cf4f35;
+  --warn: #b97c08;
+  --danger: #cf3a3a;
+  /* Kahraman kart her iki temada da koyu: finansal özet net okunsun */
+  --hero: #111820;
+  --hero-ink: #f1f5f4;
+  --hero-ink-2: #9fb0aa;
+  --hero-accent: #7ee2b8;
+  --shadow: 0 1px 2px rgb(14 17 22 / 0.04), 0 8px 24px -12px rgb(14 17 22 / 0.12);
+}
+
+.dark {
+  --bg: #0a0e13;
+  --surface: #121921;
+  --surface-2: #1a232d;
+  --surface-3: #232e3a;
+  --line: rgb(255 255 255 / 0.07);
+  --ink: #edf1f4;
+  --ink-2: #9aa5b1;
+  --ink-3: #66717d;
+  --accent: #7ee2b8;
+  --accent-strong: #94ebc6;
+  --accent-ink: #052419;
+  --accent-soft: rgb(126 226 184 / 0.12);
+  --income: #7ee2b8;
+  --expense: #ff8d76;
+  --warn: #f2bb5c;
+  --danger: #ff6b6b;
+  --hero: #131c24;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 30px -18px rgb(0 0 0 / 0.8);
+}
+
+@theme inline {
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-hero: var(--hero);
+  --color-hero-ink: var(--hero-ink);
+  --color-hero-ink-2: var(--hero-ink-2);
+  --color-hero-accent: var(--hero-accent);
+  --shadow-card: var(--shadow);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    background: var(--bg);
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-feature-settings: 'tnum' 1;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+  button,
+  a {
+    -webkit-touch-callout: none;
+  }
+  /* iPhone, 16px altındaki alanlarda odaklanınca sayfayı yakınlaştırır */
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+  button {
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .card {
+    background: var(--surface);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-card);
+  }
+  .press {
+    transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+  }
+  .press:active {
+    transform: scale(0.96);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .pb-nav {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+  .pt-safe {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .field {
+    width: 100%;
+    background: var(--surface-2);
+    border-radius: 0.875rem;
+    padding: 0.8rem 1rem;
+    color: var(--ink);
+    border: 1px solid transparent;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field:focus {
+    border-color: var(--accent);
+  }
+  .field::placeholder {
+    color: var(--ink-3);
+  }
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink-3);
+    letter-spacing: 0.02em;
+  }
+}
+
+/* Sayfa geçişleri */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 0.16s ease, transform 0.2s ease;
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.page-leave-to {
+  opacity: 0;
+}
+.sheet-enter-active {
+  transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.2s;
+}
+.sheet-leave-active {
+  transition: transform 0.18s ease-in, opacity 0.18s;
+}
+.sheet-enter-from,
+.sheet-leave-to {
+  transform: translateY(24px);
+  opacity: 0;
+}
+.expand-enter-active,
+.expand-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.expand-enter-from,
+.expand-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@keyframes shake {
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+.shake {
+  animation: shake 0.32s ease;
+}
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+.pop {
+  animation: pop 0.18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
