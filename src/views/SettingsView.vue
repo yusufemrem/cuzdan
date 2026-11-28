@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ChevronRight, LayoutGrid, Moon, Sun, Monitor, Wallet, ShieldCheck, Trash2, Database, Smartphone, FileJson, FileUp, Sheet } from 'lucide-vue-next'
 import InstallGuide from '@/components/InstallGuide.vue'
@@ -7,13 +7,13 @@ import { useBackup } from '@/composables/useBackup'
 import { isStandalone } from '@/composables/useInstall'
 import { useFinance } from '@/stores/finance'
 import { useUI, type ThemePref } from '@/stores/ui'
-import { formatMoney, kurusToKeypad, parseAmount } from '@/lib/money'
-import { setMeta, wipeAllData } from '@/db/repo'
+import { formatMoney } from '@/lib/money'
+import { wipeAllData } from '@/db/repo'
 import { requestPersistence } from '@/db'
 
 const fin = useFinance()
 const ui = useUI()
-const { monthlyBudget, transactions, categories, lastBackupAt } = storeToRefs(fin)
+const { monthlyBudget, transactions, categories, lastBackupAt, budgets } = storeToRefs(fin)
 const backup = useBackup()
 const { pending } = backup
 
@@ -41,22 +41,6 @@ const themes: { id: ThemePref; label: string; icon: unknown }[] = [
   { id: 'light', label: 'Açık', icon: Sun },
   { id: 'dark', label: 'Koyu', icon: Moon },
 ]
-
-/* Aylık bütçe */
-const budgetText = ref('')
-const budgetDirty = computed(() => budgetText.value !== (monthlyBudget.value ? kurusToKeypad(monthlyBudget.value) : ''))
-watch(monthlyBudget, (v) => (budgetText.value = v ? kurusToKeypad(v) : ''), { immediate: true })
-async function saveBudget() {
-  const v = budgetText.value.trim() ? parseAmount(budgetText.value) : null
-  if (budgetText.value.trim() && (v === null || v <= 0)) return ui.show('Geçerli bir tutar gir', { tone: 'error' })
-  try {
-    await setMeta('monthlyBudget', v)
-    budgetText.value = v ? kurusToKeypad(v) : ''
-    ui.show(v ? `Aylık bütçe ${formatMoney(v)}` : 'Bütçe kaldırıldı')
-  } catch (e) {
-    ui.error(e)
-  }
-}
 
 /* Depolama */
 const persisted = ref<boolean | null>(null)
@@ -87,7 +71,6 @@ async function wipe() {
     await wipeAllData()
     wipeOpen.value = false
     wipeText.value = ''
-    budgetText.value = ''
     ui.show('Tüm veriler silindi', { tone: 'info' })
   } catch (e) {
     ui.error(e)
@@ -116,17 +99,16 @@ async function wipe() {
 
     <h2 class="eyebrow mt-6 mb-2 px-1">Bütçe ve kategoriler</h2>
     <div class="card divide-y divide-line">
-      <form class="flex items-center gap-3 p-4" @submit.prevent="saveBudget">
+      <RouterLink to="/ayarlar/butce" class="press flex items-center gap-3 p-4">
         <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Wallet :size="19" /></span>
-        <div class="min-w-0 flex-1">
-          <div class="text-[15px] font-semibold">Aylık harcama bütçesi</div>
-          <div class="flex items-center gap-1 text-ink-2">
-            <span class="font-bold">₺</span>
-            <input v-model="budgetText" inputmode="decimal" enterkeyhint="done" placeholder="Belirlenmedi" class="num h-8 w-full min-w-0 bg-transparent text-[16px] font-bold text-ink outline-none placeholder:font-medium placeholder:text-ink-3" />
+        <div class="flex-1">
+          <div class="text-[15px] font-semibold">Bütçe ve kategori limitleri</div>
+          <div class="text-[13px] text-ink-3">
+            {{ monthlyBudget ? `Aylık ${formatMoney(monthlyBudget)}` : 'Aylık bütçe belirlenmedi' }} · {{ budgets.length }} limit
           </div>
         </div>
-        <button v-if="budgetDirty" class="press rounded-xl bg-accent px-4 py-2 text-[14px] font-bold text-accent-ink">Kaydet</button>
-      </form>
+        <ChevronRight :size="18" class="text-ink-3" />
+      </RouterLink>
       <RouterLink to="/ayarlar/kategoriler" class="press flex items-center gap-3 p-4">
         <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-ink-2"><LayoutGrid :size="19" /></span>
         <div class="flex-1">
@@ -243,6 +225,6 @@ async function wipe() {
       </div>
     </div>
 
-    <p class="mt-6 text-center text-[12px] text-ink-3">Personal Finance · v0.2</p>
+    <p class="mt-6 text-center text-[12px] text-ink-3">Personal Finance · v0.3</p>
   </div>
 </template>

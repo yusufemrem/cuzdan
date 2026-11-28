@@ -18,7 +18,7 @@ export function useBackup() {
     busy.value = true
     try {
       const now = new Date()
-      const file = buildBackup({ transactions: fin.transactions, categories: fin.categories, meta: fin.meta }, now)
+      const file = buildBackup(fin.snapshot(), now)
       const res = await deliverFile(backupFileName(now), JSON.stringify(file), 'application/json')
       if (res === 'cancelled') return
       await setMeta('lastBackupAt', now.getTime())
@@ -59,7 +59,7 @@ export function useBackup() {
     if (!pending.value || busy.value) return
     busy.value = true
     // Yanlışlıkla geri yüklemeye karşı: mevcut veriler bellekte saklanır, "Geri al" ile döner
-    const snapshot = { transactions: [...fin.transactions], categories: [...fin.categories], meta: [...fin.meta] }
+    const snapshot = fin.snapshot()
     try {
       await replaceAllData(pending.value.backup.data)
       const n = pending.value.summary.transactions

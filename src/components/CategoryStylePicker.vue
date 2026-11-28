@@ -4,12 +4,13 @@ import AppIcon, { ICON_KEYS, COLOR_CHOICES } from './AppIcon.vue'
 
 const icon = defineModel<string>('icon', { required: true })
 const color = defineModel<string>('color', { required: true })
+const props = defineProps<{ icons?: string[] }>()
 </script>
 
 <template>
   <div class="grid grid-cols-8 gap-1">
     <button
-      v-for="ic in ICON_KEYS"
+      v-for="ic in props.icons ?? ICON_KEYS"
       :key="ic"
       type="button"
       class="press grid aspect-square place-items-center rounded-xl"

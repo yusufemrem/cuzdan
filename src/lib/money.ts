@@ -99,3 +99,8 @@ export function kurusToKeypad(k: Kurus): string {
   if (!dec) return String(int)
   return `${int},${String(dec).padStart(2, '0').replace(/0$/, '')}`
 }
+
+/** Düzenlenebilir alanlarda gösterim: 2500000 → "25.000" (parseAmount geri okuyabilir) */
+export function amountInputValue(k: Kurus | null | undefined): string {
+  return k ? displayKeypad(kurusToKeypad(k)) : ''
+}

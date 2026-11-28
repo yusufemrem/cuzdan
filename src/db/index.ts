@@ -1,17 +1,20 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Category, MetaEntry, Transaction } from '@/types'
+import type { Category, CategoryBudget, Goal, GoalMove, MetaEntry, Transaction } from '@/types'
 import { DEFAULT_CATEGORIES } from './seed'
 
 /**
  * Tüm veriler cihazdaki IndexedDB'de tutulur. Ağ isteği yoktur.
  * Şema değişikliklerinde yeni bir `version(n)` eklenir; eski sürümler silinmez.
- *  - Aşama 2: budgets (aylık/kategori limitleri)
- *  - Aşama 3: goals, goalMoves, recurring
+ *  - v2: budgets (kategori limitleri), goals, goalMoves (birikim hedefleri)
+ *  - sonraki: recurring (tekrarlayan işlemler)
  */
 export class FinanceDB extends Dexie {
   transactions!: EntityTable<Transaction, 'id'>
   categories!: EntityTable<Category, 'id'>
   meta!: EntityTable<MetaEntry, 'key'>
+  budgets!: EntityTable<CategoryBudget, 'categoryId'>
+  goals!: EntityTable<Goal, 'id'>
+  goalMoves!: EntityTable<GoalMove, 'id'>
 
   constructor(name = 'personal-finance') {
     super(name)
@@ -19,6 +22,12 @@ export class FinanceDB extends Dexie {
       transactions: 'id, date, type, categoryId, createdAt, recurringId',
       categories: 'id, kind, order, archived',
       meta: 'key',
+    })
+    // v2: yalnızca yeni tablolar eklenir, mevcut veriler olduğu gibi kalır
+    this.version(2).stores({
+      budgets: 'categoryId',
+      goals: 'id, order',
+      goalMoves: 'id, goalId, date',
     })
     this.on('populate', (tx) => {
       tx.table('categories').bulkAdd(DEFAULT_CATEGORIES)

@@ -11,7 +11,10 @@ beforeEach(async () => {
 })
 
 async function snapshot() {
-  return { transactions: await db.transactions.toArray(), categories: await db.categories.toArray(), meta: await db.meta.toArray() }
+  return {
+    transactions: await db.transactions.toArray(), categories: await db.categories.toArray(), meta: await db.meta.toArray(),
+    budgets: await db.budgets.toArray(), goals: await db.goals.toArray(), goalMoves: await db.goalMoves.toArray(),
+  }
 }
 
 describe('yedek', () => {
@@ -46,7 +49,7 @@ describe('yedek', () => {
     const good = buildBackup({
       categories: [{ id: 'c', kind: 'expense', name: 'X', icon: 'more', color: '#000', order: 0, archived: 0, createdAt: 0 }],
       transactions: [{ id: 't', type: 'expense', amount: 100, categoryId: 'c', date: '2026-11-28', createdAt: 0, updatedAt: 0 }],
-      meta: [],
+      meta: [], budgets: [], goals: [], goalMoves: [],
     })
     expect(parseBackup(JSON.stringify(good)).ok).toBe(true)
     const badAmount = structuredClone(good)

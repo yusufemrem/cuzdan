@@ -57,3 +57,31 @@ export interface CategoryTotal {
   count: number
   share: number
 }
+
+/** Kategori bazlı aylık limit (her ay için aynı) */
+export interface CategoryBudget {
+  categoryId: string
+  amount: Kurus
+}
+
+export interface Goal {
+  id: string
+  name: string
+  icon: string
+  color: string
+  target: Kurus
+  /** İsteğe bağlı hedef tarih, YYYY-MM-DD */
+  targetDate?: string
+  order: number
+  createdAt: number
+}
+
+/** Hedefe para ekleme (+) ya da hedeften çekme (−). Hedefteki tutar bunların toplamıdır. */
+export interface GoalMove {
+  id: string
+  goalId: string
+  amount: Kurus
+  date: string
+  note?: string
+  createdAt: number
+}

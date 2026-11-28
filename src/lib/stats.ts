@@ -1,4 +1,4 @@
-import type { Category, CategoryTotal, Kurus, MonthSummary, Transaction } from '@/types'
+import type { Category, CategoryBudget, CategoryTotal, Goal, GoalMove, Kurus, MonthSummary, Transaction } from '@/types'
 import { elapsedDaysInMonth, monthKeyOf, parseISODate, toISODate, type MonthKey, todayISO } from './date'
 
 /** Saf fonksiyonlar: UI'dan bağımsız, test edilebilir iş mantığı. */
@@ -99,4 +99,66 @@ export function budgetState(ratio: number | null): BudgetState {
   if (ratio > 1) return 'over'
   if (ratio >= 0.8) return 'warn'
   return 'ok'
+}
+
+/* ---------- Kategori limitleri ---------- */
+
+export interface LimitStatus {
+  categoryId: string
+  limit: Kurus
+  spent: Kurus
+  ratio: number
+  state: BudgetState
+}
+
+/** Limiti olan her kategori için bu ayki durum; en riskliden en aza sıralı. */
+export function limitStatuses(monthTxs: Transaction[], budgets: CategoryBudget[]): LimitStatus[] {
+  const spent = new Map<string, number>()
+  for (const t of monthTxs) if (t.type === 'expense') spent.set(t.categoryId, (spent.get(t.categoryId) ?? 0) + t.amount)
+  return budgets
+    .filter((b) => b.amount > 0)
+    .map((b) => {
+      const s = spent.get(b.categoryId) ?? 0
+      const ratio = s / b.amount
+      return { categoryId: b.categoryId, limit: b.amount, spent: s, ratio, state: budgetState(ratio) }
+    })
+    .sort((a, b) => b.ratio - a.ratio)
+}
+
+/* ---------- Birikim hedefleri ---------- */
+
+export interface GoalProgress {
+  saved: Kurus
+  remaining: Kurus
+  ratio: number
+  done: boolean
+  /** Hedef tarihe kadar kalan ay (tarih yoksa null; geçmişse 0) */
+  monthsLeft: number | null
+  /** Tarihe yetişmek için ayda gereken tutar (tarih yoksa ya da tamamlandıysa null) */
+  monthlyNeeded: Kurus | null
+}
+
+export function monthsBetween(fromIso: string, toIso: string): number {
+  const [fy, fm, fd] = fromIso.split('-').map(Number)
+  const [ty, tm, td] = toIso.split('-').map(Number)
+  let m = (ty - fy) * 12 + (tm - fm)
+  if (td > fd) m += 1 // kısmi ay da bir ay sayılır
+  return Math.max(0, m)
+}
+
+export function goalProgress(goal: Goal, moves: GoalMove[], today = todayISO()): GoalProgress {
+  let saved = 0
+  for (const m of moves) if (m.goalId === goal.id) saved += m.amount
+  const remaining = Math.max(0, goal.target - saved)
+  const done = remaining === 0
+  const monthsLeft = goal.targetDate ? monthsBetween(today, goal.targetDate) : null
+  const monthlyNeeded = done || monthsLeft === null ? null : Math.ceil(remaining / Math.max(1, monthsLeft))
+  return { saved, remaining, ratio: goal.target ? saved / goal.target : 0, done, monthsLeft, monthlyNeeded }
+}
+
+/** Bu ay hedeflere net olarak ne kadar aktarıldı */
+export function savedInMonth(moves: GoalMove[], month: MonthKey): Kurus {
+  let s = 0
+  for (const m of moves) if (monthKeyOf(m.date) === month) s += m.amount
+  return s
 }

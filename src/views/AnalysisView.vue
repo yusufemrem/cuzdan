@@ -98,6 +98,9 @@ const pct = (r: number) => `%${Math.round(Math.abs(r) * 100)}`
               <div class="truncate text-[14px] font-semibold">{{ r.name }}</div>
               <div class="text-[12px] text-ink-3">
                 {{ r.count }} işlem · {{ pct(r.share) }}
+                <template v-if="fin.budgetOf(r.categoryId)">
+                  · <span :class="r.total > fin.budgetOf(r.categoryId)! ? 'font-bold text-expense' : ''">limitin {{ pct(r.total / fin.budgetOf(r.categoryId)!) }}</span>
+                </template>
                 <template v-if="r.change !== null">
                   · <span :class="r.change > 0 ? 'text-expense' : 'text-income'">{{ r.change > 0 ? '↑' : '↓' }}{{ pct(r.change) }}</span>
                 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { storeToRefs } from 'pinia'
-import { ArrowDownLeft, ArrowUpRight, PiggyBank, CalendarDays, ChevronRight, Wallet, Pencil } from 'lucide-vue-next'
+import { ArrowDownLeft, ArrowUpRight, PiggyBank, CalendarDays, ChevronRight, Wallet, Pencil, TriangleAlert } from 'lucide-vue-next'
 import MonthSwitcher from '@/components/MonthSwitcher.vue'
 import QuickSpend from '@/components/QuickSpend.vue'
 import TransactionRow from '@/components/TransactionRow.vue'
@@ -11,14 +11,15 @@ import EmptyState from '@/components/EmptyState.vue'
 import HomeNotices from '@/components/HomeNotices.vue'
 import { useFinance } from '@/stores/finance'
 import { useUI } from '@/stores/ui'
-import { formatMoney, parseAmount, kurusToKeypad } from '@/lib/money'
+import { formatMoney, parseAmount, amountInputValue } from '@/lib/money'
 import { budgetState } from '@/lib/stats'
 import { currentMonthKey } from '@/lib/date'
 import { setMeta } from '@/db/repo'
 
 const fin = useFinance()
 const ui = useUI()
-const { summary, monthTxs, topExpenseCategories, totalSavings, isCurrentMonth, monthlyBudget, transactions } = storeToRefs(fin)
+const { summary, monthTxs, topExpenseCategories, totalSavings, isCurrentMonth, monthlyBudget, transactions, limitAlerts, goals, goalsSaved, goalsSavedThisMonth } = storeToRefs(fin)
+const limitColor = (r: number) => ({ none: 'var(--accent)', ok: 'var(--accent)', warn: 'var(--warn)', over: 'var(--expense)' })[budgetState(r)]
 
 const state = computed(() => budgetState(summary.value.budgetUsedRatio))
 const stateColor = computed(
@@ -34,7 +35,7 @@ const editingBudget = ref(false)
 const budgetText = ref('')
 const budgetInput = ref<HTMLInputElement>()
 async function startBudget() {
-  budgetText.value = monthlyBudget.value ? kurusToKeypad(monthlyBudget.value) : ''
+  budgetText.value = amountInputValue(monthlyBudget.value)
   editingBudget.value = true
   await nextTick()
   budgetInput.value?.focus()
@@ -144,6 +145,18 @@ async function saveBudget() {
 
     <HomeNotices kind="backup" />
 
+    <!-- Kategori limiti uyarıları -->
+    <RouterLink v-if="limitAlerts.length" to="/ayarlar/butce" class="press card mt-3 block p-4">
+      <div class="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-warn"><TriangleAlert :size="15" /> Limit uyarısı</div>
+      <div v-for="l in limitAlerts.slice(0, 3)" :key="l.categoryId" class="flex items-center gap-3 py-1.5">
+        <CategoryBadge :icon="fin.categoryOf(l.categoryId)?.icon ?? 'more'" :color="fin.categoryOf(l.categoryId)?.color ?? '#9aa4b2'" size="sm" />
+        <span class="min-w-0 flex-1 truncate text-[14px] font-semibold">{{ fin.categoryOf(l.categoryId)?.name }}</span>
+        <span class="num text-[13px] font-bold" :class="l.state === 'over' ? 'text-expense' : 'text-warn'">
+          {{ l.state === 'over' ? `${formatMoney(l.spent - l.limit)} aşıldı` : `${formatMoney(l.limit - l.spent)} kaldı` }}
+        </span>
+      </div>
+    </RouterLink>
+
     <!-- Küçük göstergeler -->
     <div class="mt-3 grid grid-cols-2 gap-3">
       <div class="card p-4">
@@ -151,11 +164,16 @@ async function saveBudget() {
         <div class="num mt-1.5 text-[19px] font-extrabold">{{ formatMoney(summary.dailyAverage) }}</div>
         <div class="mt-0.5 text-[12px] text-ink-3">{{ summary.daysCounted }} gün üzerinden</div>
       </div>
-      <div class="card p-4">
+      <RouterLink v-if="goals.length" to="/hedefler" class="press card block p-4">
+        <div class="flex items-center gap-1.5 eyebrow"><PiggyBank :size="14" /> Toplam birikim</div>
+        <div class="num mt-1.5 text-[19px] font-extrabold">{{ formatMoney(goalsSaved) }}</div>
+        <div class="mt-0.5 text-[12px] text-ink-3">{{ goals.length }} hedefte · bu ay {{ formatMoney(goalsSavedThisMonth, { sign: true }) }}</div>
+      </RouterLink>
+      <RouterLink v-else to="/hedefler" class="press card block p-4">
         <div class="flex items-center gap-1.5 eyebrow"><PiggyBank :size="14" /> Toplam birikim</div>
         <div class="num mt-1.5 text-[19px] font-extrabold" :class="totalSavings < 0 ? 'text-expense' : ''">{{ formatMoney(totalSavings) }}</div>
-        <div class="mt-0.5 text-[12px] text-ink-3">Tüm zamanlar, gelir − gider</div>
-      </div>
+        <div class="mt-0.5 text-[12px] text-ink-3">Gelir − gider · <span class="font-bold text-accent">hedef koy</span></div>
+      </RouterLink>
     </div>
 
     <!-- En çok harcama -->
@@ -170,11 +188,21 @@ async function saveBudget() {
           <div class="min-w-0 flex-1">
             <div class="flex items-baseline justify-between gap-2 text-[14px]">
               <span class="truncate font-semibold">{{ fin.categoryOf(t.categoryId)?.name ?? '—' }}</span>
-              <span class="num shrink-0 font-bold">{{ formatMoney(t.total) }}</span>
+              <span class="num shrink-0 font-bold">
+                {{ formatMoney(t.total) }}<span v-if="fin.budgetOf(t.categoryId)" class="font-semibold text-ink-3"> / {{ formatMoney(fin.budgetOf(t.categoryId)!) }}</span>
+              </span>
             </div>
             <div class="mt-1.5 flex items-center gap-2">
-              <ProgressBar :value="t.share" :color="fin.categoryOf(t.categoryId)?.color" :height="5" />
-              <span class="num w-9 shrink-0 text-right text-[11.5px] font-semibold text-ink-3">{{ pct(t.share) }}</span>
+              <ProgressBar
+                v-if="fin.budgetOf(t.categoryId)"
+                :value="t.total / fin.budgetOf(t.categoryId)!"
+                :color="limitColor(t.total / fin.budgetOf(t.categoryId)!)"
+                :height="5"
+              />
+              <ProgressBar v-else :value="t.share" :color="fin.categoryOf(t.categoryId)?.color" :height="5" />
+              <span class="num w-9 shrink-0 text-right text-[11.5px] font-semibold text-ink-3">
+                {{ pct(fin.budgetOf(t.categoryId) ? t.total / fin.budgetOf(t.categoryId)! : t.share) }}
+              </span>
             </div>
           </div>
         </div>

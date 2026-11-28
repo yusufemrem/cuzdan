@@ -73,7 +73,8 @@ tests/                  Vitest (fake-indexeddb ile veri katmanı dahil)
 | Ekle / Düzenle | `/ekle`, `/islem/:id` | Gider/Gelir · büyük tutar · tarih/not/ödeme çipleri (isteğe bağlı) · sıklığa göre sıralı kategoriler · özel tuş takımı · Kaydet · (düzenlemede) iki dokunuşla sil |
 | İşlemler | `/islemler` | Arama (tüm zamanlarda) · tür / kategori / tüm zamanlar filtreleri · gün gruplu liste ve gün toplamları |
 | Analiz | `/analiz` | Gelir–gider · geçen aya göre değişim · birikim oranı · günlük ortalama · kategori dağılımı ve kategori bazlı değişim |
-| Hedefler | `/hedefler` | Şimdilik toplam birikim; hedefler Aşama 3 |
+| Hedefler | `/hedefler`, `/hedefler/:id` | Hedef oluştur, para ekle/çek, ilerleme, tarihe göre aylık gereken tutar, geçmiş |
+| Bütçe | `/ayarlar/butce` | Aylık bütçe, kategori limitleri, önerilen başlangıç planı |
 | Ayarlar | `/ayarlar` | Tema · aylık bütçe · kategoriler · depolama durumu · tüm verileri sil (SİL yazarak) |
 | Kategoriler | `/ayarlar/kategoriler` | Ekle, adlandır, ikon/renk, sırala, sil/arşivle, arşivden geri getir |
 
@@ -86,8 +87,8 @@ Her kayıttan sonra 5 saniyelik "Geri al".
 
 ## Yol haritası
 
-- **Aşama 2:** kategori limitleri (`budgets` tablosu), Chart.js grafikleri, aylık karşılaştırmalar
-- **Aşama 3:** birikim hedefleri, sabit/tekrarlayan işlemler (`recurring` + `recurringId` ile mükerrer kayıt engeli), akıllı özetler
+- **v0.3:** ✅ kategori limitleri + önerilen plan, birikim hedefleri (ekle/çek, ayda gereken tutar)
+- **Sıradaki:** Chart.js grafikleri, sabit/tekrarlayan işlemler (`recurring` + `recurringId` ile mükerrer kayıt engeli), akıllı özetler
 - **Aşama 4:** ✅ PWA, iPhone uyumu, JSON yedek/geri yükleme, CSV (öne alındı)
 
 Şema yeni tablolar için `db.version(2)` ile genişletilir; mevcut veriler korunur.
